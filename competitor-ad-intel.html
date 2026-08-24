@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Competitor Ad Intelligence — Country Deep Dive</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root {
+  --surface-page: #f2f1ec;
+  --surface-card: #faf9f6;
+  --ink-primary: #1a1d23;
+  --ink-secondary: #52514e;
+  --ink-muted: #8a877f;
+  --ink-faint: #b8b5ad;
+  --border: #e1dfd8;
+  --border-strong: #c8c5bc;
+  --accent: #b8872e;
+  --accent-wash: rgba(184,135,46,0.08);
+  --accent-text: #8f6a1f;
+  --steel: #456b8a;
+  --steel-wash: rgba(69,107,138,0.08);
+  --proven-bg: rgba(184,135,46,0.06);
+  --experiment-bg: rgba(69,107,138,0.06);
+  --gridline: #e8e6df;
+  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a;
+  --s4: #eda100; --s5: #e87ba4; --s6: #008300;
+  --s7: #4a3aa7; --s8: #e34948;
+  --radius: 6px;
+  --font-display: 'DM Sans', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --surface-page: #111114; --surface-card: #1c1c20;
+    --ink-primary: #f0efeb; --ink-secondary: #c3c2b7; --ink-muted: #898781; --ink-faint: #55534e;
+    --border: #2e2e2b; --border-strong: #44423e;
+    --accent: #d4a23c; --accent-wash: rgba(212,162,60,0.10); --accent-text: #d4a23c;
+    --steel: #6a9cc2; --steel-wash: rgba(106,156,194,0.10);
+    --proven-bg: rgba(212,162,60,0.08); --experiment-bg: rgba(106,156,194,0.08);
+    --gridline: #2c2c2a;
+    --s1: #3987e5; --s2: #d95926; --s3: #199e70;
+    --s4: #c98500; --s5: #d55181; --s6: #008300; --s7: #9085e9; --s8: #e66767;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--surface-page); color: var(--ink-primary); font-family: var(--font-body); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+
+.app { max-width: 1600px; margin: 0 auto; padding: 20px 24px 64px; }
+.app-header { display: flex; align-items: baseline; gap: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--border); margin-bottom: 16px; flex-wrap: wrap; }
+.app-header h1 { font-family: var(--font-display); font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+.app-header .subtitle { font-size: 12px; color: var(--ink-muted); }
+
+/* Filters */
+.filter-row { display: flex; gap: 10px; flex-wrap: wrap; padding: 10px 0 16px; border-bottom: 1px solid var(--border); margin-bottom: 16px; align-items: center; }
+.filter-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-muted); margin-right: 2px; }
+.filter-select { font-family: var(--font-body); font-size: 12px; padding: 5px 24px 5px 8px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface-card); color: var(--ink-primary); appearance: none; background-image: url("data:image/svg+xml,%3Csvg width='10' height='6' viewBox='0 0 10 6' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1L5 5L9 1' stroke='%238a877f' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 8px center; cursor: pointer; }
+.filter-select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* Split layout */
+.split-layout { display: grid; grid-template-columns: 380px 1fr; gap: 20px; min-height: 70vh; }
+@media (max-width: 1000px) { .split-layout { grid-template-columns: 1fr; } }
+
+/* Left panel */
+.left-panel { border-right: 1px solid var(--border); padding-right: 20px; overflow-y: auto; max-height: 80vh; }
+@media (max-width: 1000px) { .left-panel { border-right: none; padding-right: 0; max-height: none; } }
+.country-select-wrap { margin-bottom: 12px; position: relative; }
+.country-select-wrap select { width: 100%; font-size: 14px; font-weight: 600; padding: 8px 28px 8px 10px; }
+.ranking-list { list-style: none; }
+.ranking-item { display: grid; grid-template-columns: 28px 1fr 48px; align-items: center; gap: 8px; padding: 8px 10px; border-radius: var(--radius); cursor: pointer; transition: background 0.1s; border-bottom: 1px solid var(--border); }
+.ranking-item:hover { background: var(--accent-wash); }
+.ranking-item.active { background: var(--accent-wash); border-left: 3px solid var(--accent); padding-left: 7px; }
+.ranking-item .rank-num { font-family: var(--font-display); font-weight: 700; font-size: 13px; color: var(--ink-muted); text-align: center; }
+.ranking-item .rank-info { overflow: hidden; }
+.ranking-item .rank-broker { font-weight: 600; font-size: 13px; color: var(--ink-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ranking-item .rank-meta { font-size: 11px; color: var(--ink-muted); display: flex; gap: 8px; margin-top: 1px; }
+.ranking-item .rank-count { font-family: var(--font-display); font-weight: 700; font-size: 14px; color: var(--ink-secondary); text-align: right; }
+
+/* Right panel */
+.right-panel { overflow-y: auto; max-height: 80vh; padding-bottom: 40px; }
+@media (max-width: 1000px) { .right-panel { max-height: none; } }
+.empty-right { display: flex; align-items: center; justify-content: center; min-height: 400px; color: var(--ink-muted); font-size: 14px; text-align: center; }
+
+.broker-header { margin-bottom: 20px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+.broker-header h2 { font-family: var(--font-display); font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+.broker-header .broker-summary { font-size: 12px; color: var(--ink-muted); display: flex; gap: 16px; flex-wrap: wrap; }
+.broker-header .broker-summary span { display: inline-flex; align-items: center; gap: 4px; }
+.broker-header .broker-summary strong { color: var(--ink-secondary); }
+
+/* Strategy sections */
+.strategy-section { margin-bottom: 28px; }
+.strategy-section h3 { font-family: var(--font-display); font-size: 14px; font-weight: 600; color: var(--ink-primary); margin-bottom: 4px; }
+.strategy-section .strat-subtitle { font-size: 11px; color: var(--ink-muted); margin-bottom: 12px; }
+
+/* Pattern cards */
+.pattern-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 16px; }
+.pattern-card { background: var(--surface-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; }
+.pattern-card .pc-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-muted); margin-bottom: 4px; }
+.pattern-card .pc-value { font-family: var(--font-display); font-size: 20px; font-weight: 700; color: var(--ink-primary); line-height: 1.1; }
+.pattern-card .pc-detail { font-size: 11px; color: var(--ink-secondary); margin-top: 3px; }
+
+/* Visual gallery */
+.gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.gallery-item { background: var(--surface-card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; cursor: pointer; transition: border-color 0.15s; position: relative; }
+.gallery-item:hover { border-color: var(--accent); }
+.gallery-item img { width: 100%; height: 100px; object-fit: cover; display: block; background: var(--gridline); }
+.gallery-item .gi-info { padding: 6px 8px; }
+.gallery-item .gi-days { font-size: 11px; font-weight: 700; }
+.gi-days.proven { color: var(--accent-text); }
+.gi-days.experiment { color: var(--steel); }
+.gallery-item .gi-format { font-size: 10px; color: var(--ink-muted); }
+.gallery-item .gi-badge { position: absolute; top: 4px; right: 4px; background: rgba(0,0,0,0.7); color: #fff; font-size: 9px; font-weight: 700; padding: 1px 5px; border-radius: 3px; }
+.gallery-item .gi-no-img { width: 100%; height: 100px; display: flex; align-items: center; justify-content: center; background: var(--gridline); color: var(--ink-faint); font-size: 11px; }
+
+/* Format breakdown inline */
+.format-bars { margin-top: 8px; }
+.fmt-bar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.fmt-bar-label { font-size: 11px; color: var(--ink-muted); width: 50px; text-align: right; }
+.fmt-bar-track { flex: 1; height: 16px; background: var(--gridline); border-radius: 3px; overflow: hidden; position: relative; }
+.fmt-bar-fill { height: 100%; border-radius: 3px; transition: width 0.3s ease; }
+.fmt-bar-val { font-size: 11px; color: var(--ink-secondary); width: 60px; font-variant-numeric: tabular-nums; }
+
+/* Timeline */
+.timeline-chart { position: relative; height: 120px; background: var(--surface-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 16px; overflow: hidden; }
+.timeline-row { display: flex; align-items: flex-end; gap: 2px; height: 80px; }
+.timeline-bar { flex: 1; background: var(--accent); border-radius: 2px 2px 0 0; opacity: 0.7; min-width: 4px; transition: opacity 0.15s; position: relative; }
+.timeline-bar:hover { opacity: 1; }
+.timeline-bar.experiment-bar { background: var(--steel); }
+.timeline-labels { display: flex; justify-content: space-between; margin-top: 4px; font-size: 9px; color: var(--ink-faint); }
+
+/* Competitive compare */
+.compare-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.compare-table th { text-align: left; padding: 6px 8px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-muted); border-bottom: 2px solid var(--border); }
+.compare-table td { padding: 6px 8px; border-bottom: 1px solid var(--border); color: var(--ink-secondary); }
+.compare-table tr.current-broker td { background: var(--accent-wash); font-weight: 600; color: var(--ink-primary); }
+.compare-table .mini-bar { display: inline-block; height: 10px; border-radius: 2px; vertical-align: middle; margin-right: 4px; }
+
+/* Loading / Upload */
+.loading-state { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 340px; gap: 16px; }
+.loading-state .spinner { width: 36px; height: 36px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading-state .loading-text { font-family: var(--font-display); font-size: 15px; font-weight: 500; color: var(--ink-muted); }
+.upload-zone { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 340px; border: 2px dashed var(--border-strong); border-radius: 12px; background: var(--surface-card); cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+.upload-zone:hover { border-color: var(--accent); background: var(--accent-wash); }
+.upload-zone .label { font-family: var(--font-display); font-size: 16px; font-weight: 600; color: var(--ink-secondary); }
+.upload-zone .hint { font-size: 12px; color: var(--ink-muted); margin-top: 6px; }
+#file-input { display: none; }
+
+/* Lightbox */
+.lightbox-overlay { position: fixed; inset: 0; z-index: 200; background: rgba(0,0,0,0.85); display: flex; align-items: center; justify-content: center; cursor: zoom-out; }
+.lightbox-overlay img { max-width: 90vw; max-height: 85vh; border-radius: 8px; }
+.lightbox-overlay .lb-caption { position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--surface-card); color: var(--ink-secondary); padding: 8px 16px; border-radius: var(--radius); font-size: 12px; white-space: nowrap; max-width: 90vw; overflow: hidden; text-overflow: ellipsis; }
+
+.pill { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; }
+.pill-text { background: rgba(42,120,214,0.10); color: var(--s1); }
+.pill-image { background: rgba(27,175,122,0.10); color: var(--s3); }
+.pill-video { background: rgba(235,104,52,0.10); color: var(--s2); }
+.pill-search { background: rgba(42,120,214,0.10); color: var(--s1); }
+.pill-display { background: rgba(27,175,122,0.10); color: var(--s3); }
+.pill-youtube { background: rgba(235,104,52,0.10); color: var(--s2); }
+
+.section-toggle { font-size: 11px; color: var(--accent-text); cursor: pointer; margin-left: 8px; text-decoration: underline; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="app-header">
+    <h1>Competitor Ad Intelligence</h1>
+    <span class="subtitle">Reverse-engineer what's working by country</span>
+  </header>
+
+  <div id="loading-state" style="display:none">
+    <div class="loading-state"><div class="spinner"></div><div class="loading-text">Loading data...</div></div>
+  </div>
+
+  <div id="upload-state" style="display:none">
+    <div class="upload-zone" id="drop-zone">
+      <div class="label">Load dashboard data</div>
+      <div class="hint">Drop combined_dashboard_data.json here, or click to browse</div>
+    </div>
+    <input type="file" id="file-input" accept=".json,.csv" multiple>
+  </div>
+
+  <div id="dashboard" style="display:none">
+    <div class="filter-row">
+      <span class="filter-label">Country</span>
+      <select class="filter-select" id="filter-country" style="min-width:160px;font-weight:600"></select>
+      <span class="filter-label" style="margin-left:8px">Region</span>
+      <select class="filter-select" id="filter-region">
+        <option value="all">All</option>
+        <option value="africa">Africa</option>
+        <option value="latam">LATAM</option>
+      </select>
+      <span class="filter-label" style="margin-left:8px">Recency</span>
+      <select class="filter-select" id="filter-recency">
+        <option value="all">All Time</option>
+        <option value="14">Last 14 days</option>
+        <option value="30">Last 30 days</option>
+        <option value="90">Last 90 days</option>
+      </select>
+    </div>
+
+    <div class="split-layout">
+      <div class="left-panel" id="left-panel">
+        <div id="ranking-list"></div>
+      </div>
+      <div class="right-panel" id="right-panel">
+        <div class="empty-right" id="empty-right">Select a broker from the ranking to deep-dive into their strategy</div>
+        <div id="strategy-panel" style="display:none"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+let RAW_DATA = {};
+let SELECTED_COUNTRY = '';
+let SELECTED_BROKER = '';
+const TODAY = new Date('2026-08-24');
+
+const BROKER_NAMES = {
+  AxiCorp:'Axi', activtrades:'ActivTrades', admiral:'Admiral Markets', ava:'AvaTrade',
+  capital:'Capital.com', cfi:'CFI', deriv:'Deriv', etoro:'eToro', exinity:'Exinity (FXTM)',
+  exness:'Exness', fortrade:'Fortrade', fp_markets:'FP Markets', fusion_markets:'Fusion Markets',
+  fxcm:'FXCM', fxpro:'FxPro', hf_market:'HF Markets', ninjatrader:'NinjaTrader',
+  oanda:'OANDA', pepperstone:'Pepperstone', tickmill:'Tickmill', tradenation:'Trade Nation',
+  tradestation:'TradeStation', vantage:'Vantage', weltrade:'Weltrade', xm:'XM', forex_com:'Forex.com',
+};
+const AFRICA = new Set(["Algeria","Benin","Burundi","Burkina Faso","Cameroon","Central African Republic","Chad","Republic of the Congo","DR Congo","Djibouti","Egypt","Equatorial Guinea","Eritrea","Ethiopia","Gabon","The Gambia","Ghana","Guinea","Guinea-Bissau","Cote d'Ivoire","Kenya","Lesotho","Liberia","Libya","Malawi","Mali","Madagascar","Mauritania","Mauritius","Morocco","Mozambique","Namibia","Niger","Nigeria","Rwanda","Senegal","Seychelles","Sierra Leone","Somalia","South Africa","Eswatini","Tunisia","Uganda","Tanzania","Zimbabwe"]);
+const LATAM = new Set(["Argentina","Bahamas","The Bahamas","Barbados","Belize","Bolivia","Brazil","Chile","Colombia","Costa Rica","Dominica","Dominican Republic","Ecuador","El Salvador","Haiti","Honduras","Jamaica","Mexico","Nicaragua","Panama","Paraguay","Peru","Puerto Rico","Suriname","Uruguay","Venezuela","Antigua and Barbuda","Cayman Islands","Anguilla","Saint Kitts and Nevis","Saint Lucia","Montserrat","Trinidad and Tobago","Turks and Caicos Islands","U.S. Virgin Islands","British Virgin Islands","Guadeloupe","French Guiana","Martinique"]);
+
+function bn(key) { return BROKER_NAMES[key] || key; }
+
+// ── Load ──
+const DATA_PATHS = ['combined_dashboard_data.json','competitor-ads/combined_dashboard_data.json','../combined_dashboard_data.json'];
+
+async function autoLoad() {
+  document.getElementById('loading-state').style.display = 'block';
+  for (const p of DATA_PATHS) {
+    try { const r = await fetch(p); if (r.ok) { RAW_DATA = JSON.parse(await r.text()); document.getElementById('loading-state').style.display='none'; init(); return; } } catch(e) {}
+  }
+  document.getElementById('loading-state').style.display = 'none';
+  document.getElementById('upload-state').style.display = 'block';
+}
+
+const dropZone = document.getElementById('drop-zone');
+const fileInput = document.getElementById('file-input');
+dropZone.addEventListener('click', () => fileInput.click());
+dropZone.addEventListener('dragover', e => { e.preventDefault(); });
+dropZone.addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer.files.length) loadFile(e.dataTransfer.files[0]); });
+fileInput.addEventListener('change', e => { if (e.target.files.length) loadFile(e.target.files[0]); });
+
+function loadFile(f) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    try { RAW_DATA = JSON.parse(e.target.result); document.getElementById('upload-state').style.display='none'; init(); }
+    catch(err) { alert('Invalid JSON: '+err.message); }
+  };
+  reader.readAsText(f);
+}
+
+// ── Init ──
+function init() {
+  document.getElementById('dashboard').style.display = 'block';
+  populateCountrySelect();
+  document.getElementById('filter-country').addEventListener('change', onCountryChange);
+  document.getElementById('filter-region').addEventListener('change', () => { populateCountrySelect(); onCountryChange(); });
+  document.getElementById('filter-recency').addEventListener('change', () => { renderRanking(); if (SELECTED_BROKER) renderStrategy(); });
+  onCountryChange();
+}
+
+function populateCountrySelect() {
+  const regionFilter = document.getElementById('filter-region').value;
+  const countryCounts = {};
+  for (const [broker, ads] of Object.entries(RAW_DATA)) {
+    if (!ads) continue;
+    for (const ad of ads) {
+      for (const c of (ad.countries_found_in||'').split('|').filter(Boolean)) {
+        if (regionFilter === 'africa' && !AFRICA.has(c)) continue;
+        if (regionFilter === 'latam' && !LATAM.has(c)) continue;
+        countryCounts[c] = (countryCounts[c]||0) + 1;
+      }
+    }
+  }
+  const sorted = Object.entries(countryCounts).sort((a,b) => b[1]-a[1]);
+  const sel = document.getElementById('filter-country');
+  const prev = sel.value;
+  sel.innerHTML = sorted.map(([c, n]) => `<option value="${esc(c)}">${esc(c)} (${n})</option>`).join('');
+  if (sorted.find(([c]) => c === prev)) sel.value = prev;
+  SELECTED_COUNTRY = sel.value;
+}
+
+function onCountryChange() {
+  SELECTED_COUNTRY = document.getElementById('filter-country').value;
+  SELECTED_BROKER = '';
+  renderRanking();
+  document.getElementById('empty-right').style.display = 'flex';
+  document.getElementById('strategy-panel').style.display = 'none';
+}
+
+// ── Get ads for current country & recency ──
+function getCountryAds(brokerFilter) {
+  const recency = document.getElementById('filter-recency').value;
+  const ads = [];
+  for (const [broker, bAds] of Object.entries(RAW_DATA)) {
+    if (!bAds) continue;
+    if (brokerFilter && broker !== brokerFilter) continue;
+    for (const ad of bAds) {
+      const countries = (ad.countries_found_in||'').split('|').filter(Boolean);
+      if (!countries.includes(SELECTED_COUNTRY)) continue;
+      if (recency !== 'all') {
+        const ls = new Date(ad.last_shown_date);
+        if (isNaN(ls) || Math.round((TODAY - ls)/86400000) > parseInt(recency)) continue;
+      }
+      ads.push({...ad, _broker: broker});
+    }
+  }
+  return ads;
+}
+
+// ── Ranking ──
+function renderRanking() {
+  const container = document.getElementById('ranking-list');
+  const allAds = getCountryAds();
+  const brokerStats = {};
+  for (const ad of allAds) {
+    const b = ad._broker;
+    if (!brokerStats[b]) brokerStats[b] = { count: 0, proven: 0, experiment: 0 };
+    brokerStats[b].count++;
+    const d = parseInt(ad.days_running)||0;
+    if (d >= 90) brokerStats[b].proven++;
+    if (d < 30) brokerStats[b].experiment++;
+  }
+  const ranked = Object.entries(brokerStats).sort((a,b) => b[1].count - a[1].count);
+
+  if (!ranked.length) {
+    container.innerHTML = '<div style="padding:20px;text-align:center;color:var(--ink-muted)">No brokers found in this country.</div>';
+    return;
+  }
+
+  let html = '<ul class="ranking-list">';
+  ranked.forEach(([broker, stats], i) => {
+    const active = broker === SELECTED_BROKER ? ' active' : '';
+    html += `<li class="ranking-item${active}" onclick="selectBroker('${escA(broker)}')">
+      <div class="rank-num">${i+1}</div>
+      <div class="rank-info">
+        <div class="rank-broker">${esc(bn(broker))}</div>
+        <div class="rank-meta">
+          <span>${stats.proven} proven</span>
+          <span>${stats.experiment} testing</span>
+        </div>
+      </div>
+      <div class="rank-count">${stats.count}</div>
+    </li>`;
+  });
+  html += '</ul>';
+  container.innerHTML = html;
+}
+
+function selectBroker(broker) {
+  SELECTED_BROKER = broker;
+  renderRanking();
+  renderStrategy();
+}
+
+// ── Strategy Deep Dive ──
+function renderStrategy() {
+  document.getElementById('empty-right').style.display = 'none';
+  const panel = document.getElementById('strategy-panel');
+  panel.style.display = 'block';
+
+  const ads = getCountryAds(SELECTED_BROKER);
+  if (!ads.length) { panel.innerHTML = '<div style="padding:20px;color:var(--ink-muted)">No ads found.</div>'; return; }
+
+  const proven = ads.filter(a => (parseInt(a.days_running)||0) >= 90).sort((a,b) => (parseInt(b.days_running)||0) - (parseInt(a.days_running)||0));
+  const experiments = ads.filter(a => (parseInt(a.days_running)||0) < 30).sort((a,b) => new Date(b.first_shown_date) - new Date(a.first_shown_date));
+  const established = ads.filter(a => { const d = parseInt(a.days_running)||0; return d >= 30 && d < 90; });
+
+  const formats = { Text: 0, Image: 0, Video: 0 };
+  const formatDays = { Text: [], Image: [], Video: [] };
+  const ctaSet = {};
+  ads.forEach(a => {
+    const fmt = a.format_name || 'Text';
+    if (formats[fmt] !== undefined) { formats[fmt]++; const d = parseInt(a.days_running)||0; if (d > 0) formatDays[fmt].push(d); }
+    const cta = (a.call_to_action||'').trim();
+    if (cta) ctaSet[cta] = (ctaSet[cta]||0) + 1;
+  });
+  const totalAds = ads.length;
+  const avgDays = (() => { const d = ads.map(a=>parseInt(a.days_running)||0).filter(x=>x>0); return d.length ? Math.round(d.reduce((s,v)=>s+v,0)/d.length) : 0; })();
+  const primaryFmt = Object.entries(formats).sort((a,b)=>b[1]-a[1])[0][0];
+  const primaryPlat = {Text:'Search',Image:'Display',Video:'YouTube'}[primaryFmt];
+
+  // Timeline: group by month
+  const monthBuckets = {};
+  ads.forEach(a => {
+    const d = a.first_shown_date;
+    if (!d) return;
+    const m = d.substring(0, 7);
+    if (!monthBuckets[m]) monthBuckets[m] = { proven: 0, experiment: 0, total: 0 };
+    monthBuckets[m].total++;
+    const days = parseInt(a.days_running)||0;
+    if (days >= 90) monthBuckets[m].proven++;
+    else if (days < 30) monthBuckets[m].experiment++;
+  });
+  const months = Object.keys(monthBuckets).sort();
+
+  // Competitive context: top 5 brokers in same country
+  const allCountryAds = getCountryAds();
+  const competitorStats = {};
+  for (const a of allCountryAds) {
+    const b = a._broker;
+    if (!competitorStats[b]) competitorStats[b] = { count: 0, proven: 0, formats: {Text:0,Image:0,Video:0}, days: [] };
+    competitorStats[b].count++;
+    const d = parseInt(a.days_running)||0;
+    if (d >= 90) competitorStats[b].proven++;
+    if (d > 0) competitorStats[b].days.push(d);
+    const fmt = a.format_name||'Text';
+    if (competitorStats[b].formats[fmt] !== undefined) competitorStats[b].formats[fmt]++;
+  }
+  const topCompetitors = Object.entries(competitorStats).sort((a,b)=>b[1].count-a[1].count).slice(0, 6);
+
+  let html = '';
+
+  // Header
+  html += `<div class="broker-header">
+    <h2>${esc(bn(SELECTED_BROKER))} in ${esc(SELECTED_COUNTRY)}</h2>
+    <div class="broker-summary">
+      <span><strong>${totalAds}</strong> ads total</span>
+      <span><strong>${proven.length}</strong> proven winners</span>
+      <span><strong>${experiments.length}</strong> experiments</span>
+      <span>Avg <strong>${avgDays}d</strong> running</span>
+      <span>Primary: <span class="pill pill-${primaryFmt.toLowerCase()}">${primaryFmt}</span> / <span class="pill pill-${primaryPlat.toLowerCase()}">${primaryPlat}</span></span>
+    </div>
+  </div>`;
+
+  // ─── PATTERN ANALYSIS ───
+  html += `<div class="strategy-section">
+    <h3>Strategy Patterns</h3>
+    <div class="strat-subtitle">Format distribution, longevity by format, and what platform they bet on</div>
+    <div class="pattern-grid">
+      <div class="pattern-card"><div class="pc-label">Total Creatives</div><div class="pc-value">${totalAds}</div><div class="pc-detail">${proven.length} proven / ${experiments.length} testing</div></div>
+      <div class="pattern-card"><div class="pc-label">Primary Format</div><div class="pc-value">${primaryFmt}</div><div class="pc-detail">${formats[primaryFmt]} of ${totalAds} (${Math.round(formats[primaryFmt]/totalAds*100)}%)</div></div>
+      <div class="pattern-card"><div class="pc-label">Primary Platform</div><div class="pc-value">${primaryPlat}</div><div class="pc-detail">inferred from format mix</div></div>
+      <div class="pattern-card"><div class="pc-label">Rotation Size</div><div class="pc-value">${totalAds}</div><div class="pc-detail">${proven.length > 0 ? 'Keeps ' + proven.length + ' long-running' : 'No proven winners yet'}</div></div>
+    </div>
+    <div class="format-bars">`;
+
+  for (const fmt of ['Text','Image','Video']) {
+    const pct = totalAds ? Math.round(formats[fmt]/totalAds*100) : 0;
+    const avg = formatDays[fmt].length ? Math.round(formatDays[fmt].reduce((s,v)=>s+v,0)/formatDays[fmt].length) : 0;
+    const color = fmt === 'Text' ? 'var(--s1)' : fmt === 'Image' ? 'var(--s3)' : 'var(--s2)';
+    html += `<div class="fmt-bar-row">
+      <div class="fmt-bar-label">${fmt}</div>
+      <div class="fmt-bar-track"><div class="fmt-bar-fill" style="width:${pct}%;background:${color}"></div></div>
+      <div class="fmt-bar-val">${formats[fmt]} ads \u00b7 ${avg}d avg</div>
+    </div>`;
+  }
+  html += `</div>`;
+
+  if (Object.keys(ctaSet).length) {
+    html += `<div style="margin-top:10px;font-size:12px;color:var(--ink-secondary)"><strong>CTAs used:</strong> ${Object.entries(ctaSet).sort((a,b)=>b[1]-a[1]).map(([c,n])=>`${esc(c)} (${n})`).join(', ')}</div>`;
+  }
+  html += `</div>`;
+
+  // ─── WHAT'S WORKING (Proven Winners Gallery) ───
+  html += `<div class="strategy-section">
+    <h3>What's Working \u2014 Proven Winners (${proven.length})</h3>
+    <div class="strat-subtitle">Ads running 90+ days. These are the money-makers \u2014 likely profitable creatives they keep live.</div>`;
+
+  if (proven.length) {
+    html += '<div class="gallery-grid">';
+    proven.slice(0, 24).forEach(ad => {
+      const days = parseInt(ad.days_running)||0;
+      const img = ad.image_url || '';
+      const isVid = (ad.format_name||'').toLowerCase() === 'video';
+      const cta = (ad.call_to_action||'').trim();
+      const url = ad.transparency_url || '';
+      html += `<div class="gallery-item" onclick="${url ? "window.open('"+escA(url)+"','_blank')" : (img ? "openLightbox('"+escA(img)+"','"+escA(bn(SELECTED_BROKER)+' \u00b7 '+days+'d')+"')" : '')}">
+        ${img ? `<img src="${esc(img)}" loading="lazy" onerror="this.outerHTML='<div class=\\'gi-no-img\\'>No preview</div>'">` : '<div class="gi-no-img">Text ad</div>'}
+        ${isVid ? '<div class="gi-badge">\u25B6 Video</div>' : ''}
+        <div class="gi-info">
+          <div class="gi-days proven">${days}d running</div>
+          <div class="gi-format">${esc(ad.format_name||'Text')}${cta ? ' \u00b7 '+esc(cta) : ''}</div>
+        </div>
+      </div>`;
+    });
+    html += '</div>';
+    if (proven.length > 24) html += `<div style="margin-top:8px;font-size:11px;color:var(--ink-muted)">Showing 24 of ${proven.length}. Top performers shown first.</div>`;
+  } else {
+    html += '<div style="color:var(--ink-muted);font-size:12px;padding:12px 0">No proven ads (90d+) in this country for this broker.</div>';
+  }
+  html += '</div>';
+
+  // ─── EXPERIMENTS ───
+  html += `<div class="strategy-section">
+    <h3>What They're Testing \u2014 Experiments (${experiments.length})</h3>
+    <div class="strat-subtitle">Ads running &lt;30 days. New creatives being tested \u2014 shows where they're heading next.</div>`;
+
+  if (experiments.length) {
+    html += '<div class="gallery-grid">';
+    experiments.slice(0, 16).forEach(ad => {
+      const days = parseInt(ad.days_running)||0;
+      const img = ad.image_url || '';
+      const isVid = (ad.format_name||'').toLowerCase() === 'video';
+      const cta = (ad.call_to_action||'').trim();
+      const url = ad.transparency_url || '';
+      html += `<div class="gallery-item" onclick="${url ? "window.open('"+escA(url)+"','_blank')" : (img ? "openLightbox('"+escA(img)+"','"+escA(bn(SELECTED_BROKER)+' \u00b7 '+days+'d')+"')" : '')}">
+        ${img ? `<img src="${esc(img)}" loading="lazy" onerror="this.outerHTML='<div class=\\'gi-no-img\\'>No preview</div>'">` : '<div class="gi-no-img">Text ad</div>'}
+        ${isVid ? '<div class="gi-badge">\u25B6 Video</div>' : ''}
+        <div class="gi-info">
+          <div class="gi-days experiment">${days}d \u00b7 started ${esc(ad.first_shown_date||'?')}</div>
+          <div class="gi-format">${esc(ad.format_name||'Text')}${cta ? ' \u00b7 '+esc(cta) : ''}</div>
+        </div>
+      </div>`;
+    });
+    html += '</div>';
+    if (experiments.length > 16) html += `<div style="margin-top:8px;font-size:11px;color:var(--ink-muted)">Showing 16 of ${experiments.length}. Most recent first.</div>`;
+
+    // Format shift: are experiments different from proven?
+    const provenFormats = { Text: 0, Image: 0, Video: 0 };
+    proven.forEach(a => { const f = a.format_name||'Text'; if (provenFormats[f]!==undefined) provenFormats[f]++; });
+    const expFormats = { Text: 0, Image: 0, Video: 0 };
+    experiments.forEach(a => { const f = a.format_name||'Text'; if (expFormats[f]!==undefined) expFormats[f]++; });
+    if (proven.length && experiments.length) {
+      const provenPrimary = Object.entries(provenFormats).sort((a,b)=>b[1]-a[1])[0][0];
+      const expPrimary = Object.entries(expFormats).sort((a,b)=>b[1]-a[1])[0][0];
+      if (provenPrimary !== expPrimary) {
+        html += `<div style="margin-top:10px;padding:8px 12px;background:var(--experiment-bg);border-radius:var(--radius);font-size:12px;color:var(--steel)"><strong>Format shift detected:</strong> Proven winners are mostly ${provenPrimary}, but experiments lean ${expPrimary}. They may be pivoting strategy.</div>`;
+      }
+    }
+  } else {
+    html += '<div style="color:var(--ink-muted);font-size:12px;padding:12px 0">No active experiments (&lt;30d) found.</div>';
+  }
+  html += '</div>';
+
+  // ─── TIMELINE ───
+  if (months.length > 1) {
+    const maxMonth = Math.max(...months.map(m => monthBuckets[m].total));
+    html += `<div class="strategy-section">
+      <h3>Launch Timeline</h3>
+      <div class="strat-subtitle">When they launched new creatives. Taller bars = more new ads that month. Gold = became proven, blue = still testing.</div>
+      <div class="timeline-chart">
+        <div class="timeline-row">`;
+    months.forEach(m => {
+      const b = monthBuckets[m];
+      const h = maxMonth > 0 ? Math.round((b.total / maxMonth) * 72) : 0;
+      const provenH = b.total > 0 ? Math.round((b.proven / b.total) * h) : 0;
+      const expH = h - provenH;
+      html += `<div style="display:flex;flex-direction:column;align-items:center;flex:1;gap:1px;height:80px;justify-content:flex-end" title="${m}: ${b.total} launched (${b.proven} proven, ${b.experiment} testing)">
+        ${provenH > 0 ? `<div class="timeline-bar" style="height:${provenH}px"></div>` : ''}
+        ${expH > 0 ? `<div class="timeline-bar experiment-bar" style="height:${expH}px"></div>` : ''}
+      </div>`;
+    });
+    html += `</div><div class="timeline-labels"><span>${months[0]}</span><span>${months[months.length-1]}</span></div></div></div>`;
+  }
+
+  // ─── COMPETITIVE COMPARISON ───
+  html += `<div class="strategy-section">
+    <h3>vs. Competitors in ${esc(SELECTED_COUNTRY)}</h3>
+    <div class="strat-subtitle">How this broker stacks up against the top players in the same market.</div>
+    <table class="compare-table"><thead><tr><th>#</th><th>Broker</th><th>Ads</th><th>Proven</th><th>Proven %</th><th>Primary Format</th><th>Avg Days</th></tr></thead><tbody>`;
+
+  topCompetitors.forEach(([b, s], i) => {
+    const isCurrent = b === SELECTED_BROKER ? ' current-broker' : '';
+    const pf = Object.entries(s.formats).sort((a,b2)=>b2[1]-a[1])[0][0];
+    const avg = s.days.length ? Math.round(s.days.reduce((sum,v)=>sum+v,0)/s.days.length) : 0;
+    const provenPct = s.count ? Math.round(s.proven/s.count*100) : 0;
+    html += `<tr class="${isCurrent}">
+      <td>${i+1}</td>
+      <td>${esc(bn(b))}</td>
+      <td>${s.count}</td>
+      <td>${s.proven}</td>
+      <td><div class="mini-bar" style="width:${provenPct*0.6}px;background:var(--accent)"></div>${provenPct}%</td>
+      <td><span class="pill pill-${pf.toLowerCase()}">${pf}</span></td>
+      <td>${avg}d</td>
+    </tr>`;
+  });
+  html += '</tbody></table></div>';
+
+  panel.innerHTML = html;
+  panel.scrollTop = 0;
+}
+
+// ── Lightbox ──
+function openLightbox(imgUrl, caption) {
+  const overlay = document.createElement('div');
+  overlay.className = 'lightbox-overlay';
+  overlay.onclick = () => overlay.remove();
+  const img = document.createElement('img');
+  img.src = imgUrl; img.alt = 'Ad preview';
+  img.onerror = () => { window.open(imgUrl,'_blank'); overlay.remove(); };
+  overlay.appendChild(img);
+  if (caption) { const c = document.createElement('div'); c.className='lb-caption'; c.textContent=caption; overlay.appendChild(c); }
+  document.body.appendChild(overlay);
+  document.addEventListener('keydown', function h(e) { if (e.key==='Escape') { overlay.remove(); document.removeEventListener('keydown',h); } });
+}
+
+// ── Helpers ──
+function esc(s) { if (!s) return ''; const el=document.createElement('span'); el.textContent=String(s); return el.innerHTML; }
+function escA(s) { return String(s||'').replace(/&/g,'&amp;').replace(/'/g,'&#39;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+autoLoad();
+</script>
+</body>
+</html>
