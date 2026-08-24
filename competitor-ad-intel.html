@@ -152,6 +152,69 @@ body { background: var(--surface-page); color: var(--ink-primary); font-family: 
 .lightbox-overlay img { max-width: 90vw; max-height: 85vh; border-radius: 8px; }
 .lightbox-overlay .lb-caption { position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--surface-card); color: var(--ink-secondary); padding: 8px 16px; border-radius: var(--radius); font-size: 12px; white-space: nowrap; max-width: 90vw; overflow: hidden; text-overflow: ellipsis; }
 
+/* View toggle */
+.view-toggle { display: inline-flex; border: 1px solid var(--border-strong); border-radius: var(--radius); overflow: hidden; margin-left: auto; }
+.view-toggle button { font-family: var(--font-body); font-size: 11px; font-weight: 600; padding: 5px 14px; border: none; background: var(--surface-card); color: var(--ink-muted); cursor: pointer; transition: background 0.15s, color 0.15s; }
+.view-toggle button.active { background: var(--accent); color: #fff; }
+.view-toggle button:hover:not(.active) { background: var(--accent-wash); color: var(--ink-primary); }
+
+/* Overview panel */
+.overview-panel { display: none; padding: 0; }
+.overview-panel.visible { display: block; }
+.overview-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 24px; }
+.overview-stat { background: var(--surface-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+.overview-stat .os-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-muted); margin-bottom: 4px; }
+.overview-stat .os-value { font-family: var(--font-display); font-size: 28px; font-weight: 700; color: var(--ink-primary); line-height: 1.1; }
+.overview-stat .os-detail { font-size: 11px; color: var(--ink-secondary); margin-top: 3px; }
+
+.overview-section { margin-bottom: 28px; }
+.overview-section h3 { font-family: var(--font-display); font-size: 15px; font-weight: 600; color: var(--ink-primary); margin-bottom: 4px; }
+.overview-section .os-subtitle { font-size: 11px; color: var(--ink-muted); margin-bottom: 14px; }
+
+/* Horizontal bar chart */
+.h-bar-chart { list-style: none; }
+.h-bar-row { display: grid; grid-template-columns: 140px 1fr 50px; gap: 10px; align-items: center; margin-bottom: 6px; }
+.h-bar-label { font-size: 12px; font-weight: 500; color: var(--ink-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; }
+.h-bar-track { height: 20px; background: var(--gridline); border-radius: 3px; overflow: hidden; position: relative; }
+.h-bar-fill { height: 100%; border-radius: 3px; transition: width 0.4s ease; }
+.h-bar-fill.proven-fill { background: var(--accent); }
+.h-bar-fill.experiment-fill { background: var(--steel); opacity: 0.7; }
+.h-bar-stacked { display: flex; height: 100%; }
+.h-bar-stacked .seg { height: 100%; transition: width 0.4s ease; }
+.h-bar-value { font-size: 12px; font-weight: 700; color: var(--ink-secondary); font-variant-numeric: tabular-nums; }
+
+/* Format pie simulation */
+.format-overview { display: grid; grid-template-columns: 200px 1fr; gap: 24px; align-items: start; }
+@media (max-width: 700px) { .format-overview { grid-template-columns: 1fr; } }
+.format-donut { position: relative; width: 160px; height: 160px; }
+.format-donut svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.format-donut .fd-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.format-donut .fd-center .fd-total { font-family: var(--font-display); font-size: 22px; font-weight: 700; color: var(--ink-primary); }
+.format-donut .fd-center .fd-label { font-size: 10px; color: var(--ink-muted); }
+.format-legend { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; }
+.format-legend-item { display: flex; align-items: center; gap: 8px; }
+.format-legend-item .fl-dot { width: 10px; height: 10px; border-radius: 2px; }
+.format-legend-item .fl-name { font-size: 12px; color: var(--ink-secondary); }
+.format-legend-item .fl-count { font-size: 12px; font-weight: 700; color: var(--ink-primary); margin-left: auto; }
+
+/* Broker format strategy table */
+.broker-strategy-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 16px; }
+.broker-strategy-table th { text-align: left; padding: 6px 8px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-muted); border-bottom: 2px solid var(--border); }
+.broker-strategy-table td { padding: 6px 8px; border-bottom: 1px solid var(--border); color: var(--ink-secondary); }
+.broker-strategy-table .stacked-mini { display: flex; height: 14px; border-radius: 2px; overflow: hidden; min-width: 80px; }
+.broker-strategy-table .stacked-mini .seg { height: 100%; }
+
+/* Working vs Experimenting chart */
+.we-chart { display: flex; flex-direction: column; gap: 4px; }
+.we-row { display: grid; grid-template-columns: 140px 1fr 1fr 50px; gap: 4px; align-items: center; }
+.we-label { font-size: 12px; font-weight: 500; color: var(--ink-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; }
+.we-bar-wrap { height: 16px; position: relative; }
+.we-bar-wrap.left { display: flex; justify-content: flex-end; }
+.we-bar-wrap .we-bar { height: 100%; border-radius: 2px; transition: width 0.4s ease; }
+.we-bar.proven-bar { background: var(--accent); }
+.we-bar.exp-bar { background: var(--steel); }
+.we-total { font-size: 11px; color: var(--ink-muted); text-align: center; }
+
 .pill { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; }
 .pill-text { background: rgba(42,120,214,0.10); color: var(--s1); }
 .pill-image { background: rgba(27,175,122,0.10); color: var(--s3); }
@@ -213,9 +276,15 @@ body { background: var(--surface-page); color: var(--ink-primary); font-family: 
         <option value="30">Last 30 days</option>
         <option value="90">Last 90 days</option>
       </select>
+      <div class="view-toggle">
+        <button id="btn-overview" class="active" onclick="switchView('overview')">Overview</button>
+        <button id="btn-deepdive" onclick="switchView('deepdive')">Deep Dive</button>
+      </div>
     </div>
 
-    <div class="split-layout">
+    <div class="overview-panel visible" id="overview-panel"></div>
+
+    <div class="split-layout" id="deepdive-layout" style="display:none">
       <div class="left-panel" id="left-panel">
         <div id="ranking-list"></div>
       </div>
@@ -399,7 +468,10 @@ function init() {
   populateCountrySelect();
   document.getElementById('filter-country').addEventListener('change', onCountryChange);
   document.getElementById('filter-region').addEventListener('change', () => { populateCountrySelect(); onCountryChange(); });
-  document.getElementById('filter-recency').addEventListener('change', () => { renderRanking(); if (SELECTED_BROKER) renderStrategy(); });
+  document.getElementById('filter-recency').addEventListener('change', () => {
+    if (CURRENT_VIEW === 'overview') renderOverview();
+    else { renderRanking(); if (SELECTED_BROKER) renderStrategy(); }
+  });
   onCountryChange();
 }
 
@@ -427,9 +499,13 @@ function populateCountrySelect() {
 function onCountryChange() {
   SELECTED_COUNTRY = document.getElementById('filter-country').value;
   SELECTED_BROKER = '';
-  renderRanking();
-  document.getElementById('empty-right').style.display = 'flex';
-  document.getElementById('strategy-panel').style.display = 'none';
+  if (CURRENT_VIEW === 'overview') {
+    renderOverview();
+  } else {
+    renderRanking();
+    document.getElementById('empty-right').style.display = 'flex';
+    document.getElementById('strategy-panel').style.display = 'none';
+  }
 }
 
 // ── Get ads for current country & recency ──
@@ -902,6 +978,169 @@ function openLightbox(imgUrl, caption) {
 // ── Helpers ──
 function esc(s) { if (!s) return ''; const el=document.createElement('span'); el.textContent=String(s); return el.innerHTML; }
 function escA(s) { return String(s||'').replace(/&/g,'&amp;').replace(/'/g,'&#39;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// ── View Toggle ──
+let CURRENT_VIEW = 'overview';
+
+function switchView(view) {
+  CURRENT_VIEW = view;
+  document.getElementById('btn-overview').classList.toggle('active', view === 'overview');
+  document.getElementById('btn-deepdive').classList.toggle('active', view === 'deepdive');
+  document.getElementById('overview-panel').classList.toggle('visible', view === 'overview');
+  document.getElementById('deepdive-layout').style.display = view === 'deepdive' ? 'grid' : 'none';
+  if (view === 'overview') renderOverview();
+  if (view === 'deepdive') { renderRanking(); }
+}
+
+// ── Overview Dashboard ──
+function renderOverview() {
+  const panel = document.getElementById('overview-panel');
+  const allAds = getCountryAds();
+  if (!allAds.length) { panel.innerHTML = '<div style="padding:40px;text-align:center;color:var(--ink-muted)">No ads found for this country/filter combination.</div>'; return; }
+
+  const brokerStats = {};
+  const formatTotals = { Text: 0, Image: 0, Video: 0 };
+
+  for (const ad of allAds) {
+    const b = ad._broker;
+    if (!brokerStats[b]) brokerStats[b] = { count: 0, proven: 0, experiment: 0, active: 0, formats: { Text: 0, Image: 0, Video: 0 }, days: [] };
+    brokerStats[b].count++;
+    const d = parseInt(ad.days_running) || 0;
+    if (d >= 90) brokerStats[b].proven++;
+    if (d < 30) brokerStats[b].experiment++;
+    if (d > 0) brokerStats[b].days.push(d);
+    const lastShown = new Date(ad.last_shown_date);
+    if (!isNaN(lastShown) && Math.round((TODAY - lastShown) / 86400000) <= 60) brokerStats[b].active++;
+    const fmt = ad.format_name || 'Text';
+    if (brokerStats[b].formats[fmt] !== undefined) { brokerStats[b].formats[fmt]++; formatTotals[fmt]++; }
+  }
+
+  const ranked = Object.entries(brokerStats).sort((a, b) => b[1].count - a[1].count);
+  const totalAds = allAds.length;
+  const totalBrokers = ranked.length;
+  const totalProven = ranked.reduce((s, [, st]) => s + st.proven, 0);
+  const totalExperiments = ranked.reduce((s, [, st]) => s + st.experiment, 0);
+  const totalActive = ranked.reduce((s, [, st]) => s + st.active, 0);
+  const maxCount = ranked.length ? ranked[0][1].count : 1;
+
+  let html = '';
+
+  // Summary stats
+  html += `<div class="overview-stats">
+    <div class="overview-stat"><div class="os-label">Total Ads</div><div class="os-value">${totalAds.toLocaleString()}</div><div class="os-detail">across ${totalBrokers} brokers</div></div>
+    <div class="overview-stat"><div class="os-label">Active (last 60d)</div><div class="os-value">${totalActive.toLocaleString()}</div><div class="os-detail">${Math.round(totalActive/totalAds*100)}% of total</div></div>
+    <div class="overview-stat"><div class="os-label">Proven Winners</div><div class="os-value">${totalProven.toLocaleString()}</div><div class="os-detail">running 90+ days</div></div>
+    <div class="overview-stat"><div class="os-label">Experiments</div><div class="os-value">${totalExperiments.toLocaleString()}</div><div class="os-detail">less than 30 days</div></div>
+    <div class="overview-stat"><div class="os-label">Top Broker</div><div class="os-value">${ranked.length ? esc(bn(ranked[0][0])) : '-'}</div><div class="os-detail">${ranked.length ? ranked[0][1].count + ' ads' : ''}</div></div>
+    <div class="overview-stat"><div class="os-label">Format Leader</div><div class="os-value">${Object.entries(formatTotals).sort((a,b)=>b[1]-a[1])[0][0]}</div><div class="os-detail">${Math.round(Object.entries(formatTotals).sort((a,b)=>b[1]-a[1])[0][1]/totalAds*100)}% of all ads</div></div>
+  </div>`;
+
+  // Broker ranking bar chart
+  const topN = ranked.slice(0, 20);
+  html += `<div class="overview-section">
+    <h3>Broker Ranking by Ad Volume</h3>
+    <div class="os-subtitle">Top ${topN.length} brokers in ${esc(SELECTED_COUNTRY)} ranked by number of creatives. Gold = proven (90d+), blue = experiments (&lt;30d), grey = established.</div>
+    <ul class="h-bar-chart">`;
+
+  for (const [broker, stats] of topN) {
+    const pctTotal = Math.round(stats.count / maxCount * 100);
+    const pctProven = stats.count ? Math.round(stats.proven / stats.count * 100) : 0;
+    const pctExp = stats.count ? Math.round(stats.experiment / stats.count * 100) : 0;
+    const pctEst = 100 - pctProven - pctExp;
+    html += `<li class="h-bar-row">
+      <div class="h-bar-label" title="${esc(bn(broker))}">${esc(bn(broker))}</div>
+      <div class="h-bar-track"><div class="h-bar-stacked" style="width:${pctTotal}%">
+        <div class="seg" style="width:${pctProven}%;background:var(--accent)"></div>
+        <div class="seg" style="width:${pctEst}%;background:var(--border-strong)"></div>
+        <div class="seg" style="width:${pctExp}%;background:var(--steel)"></div>
+      </div></div>
+      <div class="h-bar-value">${stats.count}</div>
+    </li>`;
+  }
+  html += `</ul></div>`;
+
+  // Format distribution
+  const totalFmt = formatTotals.Text + formatTotals.Image + formatTotals.Video;
+  const fmtColors = { Text: 'var(--s1)', Image: 'var(--s3)', Video: 'var(--s2)' };
+  const radius = 60;
+  const circumference = 2 * Math.PI * radius;
+  let offset = 0;
+  let donutPaths = '';
+  for (const [fmt, count] of Object.entries(formatTotals).sort((a,b)=>b[1]-a[1])) {
+    if (count === 0) continue;
+    const pct = count / totalFmt;
+    const dashLen = pct * circumference;
+    donutPaths += `<circle cx="80" cy="80" r="${radius}" fill="none" stroke="${fmtColors[fmt]}" stroke-width="24" stroke-dasharray="${dashLen} ${circumference - dashLen}" stroke-dashoffset="${-offset}" />`;
+    offset += dashLen;
+  }
+
+  html += `<div class="overview-section">
+    <h3>Format Distribution</h3>
+    <div class="os-subtitle">Breakdown of creative formats across all brokers in this country</div>
+    <div class="format-overview">
+      <div class="format-donut">
+        <svg viewBox="0 0 160 160">${donutPaths}</svg>
+        <div class="fd-center"><div class="fd-total">${totalFmt.toLocaleString()}</div><div class="fd-label">total ads</div></div>
+      </div>
+      <div class="format-legend">`;
+  for (const [fmt, count] of Object.entries(formatTotals).sort((a,b)=>b[1]-a[1])) {
+    html += `<div class="format-legend-item"><div class="fl-dot" style="background:${fmtColors[fmt]}"></div><div class="fl-name">${fmt}</div><div class="fl-count">${count.toLocaleString()} (${Math.round(count/totalFmt*100)}%)</div></div>`;
+  }
+  html += `</div></div></div>`;
+
+  // Working vs. Experimenting butterfly chart
+  html += `<div class="overview-section">
+    <h3>Proven Winners vs. Experiments</h3>
+    <div class="os-subtitle">Left (gold) = proven ads running 90+ days. Right (blue) = experiments running &lt;30 days. Shows strategic posture per broker.</div>
+    <div class="we-chart">
+      <div class="we-row" style="margin-bottom:8px">
+        <div></div>
+        <div style="text-align:center;font-size:10px;font-weight:700;color:var(--accent-text)">← PROVEN (90d+)</div>
+        <div style="text-align:center;font-size:10px;font-weight:700;color:var(--steel)">EXPERIMENTS (&lt;30d) →</div>
+        <div></div>
+      </div>`;
+
+  const maxWE = Math.max(...topN.map(([, s]) => Math.max(s.proven, s.experiment)), 1);
+  for (const [broker, stats] of topN) {
+    const provenPct = Math.round(stats.proven / maxWE * 100);
+    const expPct = Math.round(stats.experiment / maxWE * 100);
+    html += `<div class="we-row">
+      <div class="we-label">${esc(bn(broker))}</div>
+      <div class="we-bar-wrap left"><div class="we-bar proven-bar" style="width:${provenPct}%"></div></div>
+      <div class="we-bar-wrap"><div class="we-bar exp-bar" style="width:${expPct}%"></div></div>
+      <div class="we-total">${stats.proven}/${stats.experiment}</div>
+    </div>`;
+  }
+  html += `</div></div>`;
+
+  // Broker format strategy table
+  html += `<div class="overview-section">
+    <h3>Broker Format Strategy</h3>
+    <div class="os-subtitle">How each broker distributes their creative formats. Click any row to deep-dive.</div>
+    <table class="broker-strategy-table"><thead><tr><th>#</th><th>Broker</th><th>Ads</th><th>Text</th><th>Image</th><th>Video</th><th>Format Mix</th><th>Avg Days</th><th>Proven %</th></tr></thead><tbody>`;
+
+  topN.forEach(([broker, stats], i) => {
+    const avg = stats.days.length ? Math.round(stats.days.reduce((s, v) => s + v, 0) / stats.days.length) : 0;
+    const provenPct = stats.count ? Math.round(stats.proven / stats.count * 100) : 0;
+    const textPct = stats.count ? Math.round(stats.formats.Text / stats.count * 100) : 0;
+    const imgPct = stats.count ? Math.round(stats.formats.Image / stats.count * 100) : 0;
+    const vidPct = stats.count ? Math.round(stats.formats.Video / stats.count * 100) : 0;
+    html += `<tr style="cursor:pointer" onclick="switchView('deepdive');selectBroker('${escA(broker)}')">
+      <td>${i + 1}</td>
+      <td style="font-weight:600">${esc(bn(broker))}</td>
+      <td>${stats.count}</td>
+      <td>${stats.formats.Text}</td>
+      <td>${stats.formats.Image}</td>
+      <td>${stats.formats.Video}</td>
+      <td><div class="stacked-mini"><div class="seg" style="width:${textPct}%;background:var(--s1)"></div><div class="seg" style="width:${imgPct}%;background:var(--s3)"></div><div class="seg" style="width:${vidPct}%;background:var(--s2)"></div></div></td>
+      <td>${avg}d</td>
+      <td>${provenPct}%</td>
+    </tr>`;
+  });
+  html += `</tbody></table></div>`;
+
+  panel.innerHTML = html;
+}
 
 autoLoad();
 </script>
