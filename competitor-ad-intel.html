@@ -101,17 +101,17 @@ body { background: var(--surface-page); color: var(--ink-primary); font-family: 
 .pattern-card .pc-detail { font-size: 11px; color: var(--ink-secondary); margin-top: 3px; }
 
 /* Visual gallery */
-.gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
 .gallery-item { background: var(--surface-card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; cursor: pointer; transition: border-color 0.15s; position: relative; }
 .gallery-item:hover { border-color: var(--accent); }
-.gallery-item img { width: 100%; height: 100px; object-fit: cover; display: block; background: var(--gridline); }
+.gallery-item img { width: 100%; height: 140px; object-fit: cover; display: block; background: var(--gridline); }
 .gallery-item .gi-info { padding: 6px 8px; }
 .gallery-item .gi-days { font-size: 11px; font-weight: 700; }
 .gi-days.proven { color: var(--accent-text); }
 .gi-days.experiment { color: var(--steel); }
 .gallery-item .gi-format { font-size: 10px; color: var(--ink-muted); }
 .gallery-item .gi-badge { position: absolute; top: 4px; right: 4px; background: rgba(0,0,0,0.7); color: #fff; font-size: 9px; font-weight: 700; padding: 1px 5px; border-radius: 3px; }
-.gallery-item .gi-no-img { width: 100%; height: 100px; display: flex; align-items: center; justify-content: center; background: var(--gridline); color: var(--ink-faint); font-size: 11px; }
+.gallery-item .gi-no-img { width: 100%; height: 140px; display: flex; align-items: center; justify-content: center; background: var(--gridline); color: var(--ink-faint); font-size: 11px; }
 
 /* Format breakdown inline */
 .format-bars { margin-top: 8px; }
@@ -161,6 +161,20 @@ body { background: var(--surface-page); color: var(--ink-primary); font-family: 
 .pill-youtube { background: rgba(235,104,52,0.10); color: var(--s2); }
 
 .section-toggle { font-size: 11px; color: var(--accent-text); cursor: pointer; margin-left: 8px; text-decoration: underline; }
+
+/* Intelligence boxes */
+.intel-box { background: var(--surface-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; margin-top: 14px; }
+.intel-box h4 { font-family: var(--font-display); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--accent-text); margin-bottom: 8px; }
+.intel-box ul { list-style: none; padding: 0; }
+.intel-box li { font-size: 12px; color: var(--ink-secondary); padding: 3px 0; line-height: 1.5; display: flex; gap: 6px; align-items: baseline; }
+.intel-box li::before { content: '\2022'; color: var(--accent); font-size: 14px; flex-shrink: 0; }
+.intel-box .intel-highlight { font-weight: 600; color: var(--ink-primary); }
+.intel-box .angle-pill { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 10px; font-weight: 600; background: var(--accent-wash); color: var(--accent-text); margin: 0 2px; }
+.intel-box .angle-pill.testing { background: var(--steel-wash); color: var(--steel); }
+.intel-box .video-insight { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+.intel-box .video-insight h5 { font-size: 11px; font-weight: 700; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 4px; }
+.intel-box .vid-title { font-size: 11px; color: var(--ink-secondary); padding: 2px 0; }
+.intel-box .vid-title .vid-views { color: var(--ink-faint); font-size: 10px; }
 </style>
 </head>
 <body>
@@ -220,6 +234,123 @@ let RAW_DATA = {};
 let SELECTED_COUNTRY = '';
 let SELECTED_BROKER = '';
 const TODAY = new Date('2026-08-24');
+
+// Video ad titles from YouTube API — maps video ID to title and view count
+const VIDEO_TITLES = {
+  'z7Q0BeX_E2Q': {t:'PT SMM 6 1200x628',v:34870,b:'AxiCorp'},
+  'LruTijiP5C8': {t:'AS Facebook Message Refresh V3',v:2452514,b:'AxiCorp'},
+  'tYQ37YDZ-4I': {t:'Axi Trading Platform - Deposit & Start Trading (Arabic)',v:8192,b:'AxiCorp'},
+  'zl2-H84xNYk': {t:'ES SMM 4 9x16',v:507685,b:'AxiCorp'},
+  '3GuMp3C5xFc': {t:'PT 16x9 AD 1 SVG MT4 Oct Video',v:0,b:'AxiCorp'},
+  'RMDFdf7RH1g': {t:'Axi Trading Platform Ad',v:0,b:'AxiCorp'},
+  '3jVX6OhSGxw': {t:'Trade with the world\'s safest broker (Spanish)',v:5,b:'activtrades'},
+  'S6vPBPC1n1U': {t:'Trading en Línea - Award-winning tools',v:18754,b:'activtrades'},
+  'CHvXpu4umEA': {t:'AvaFutures - 100 Trades',v:335421,b:'ava'},
+  'C_U0ftlL9yk': {t:'AvaFutures - 100 Trades 15sec',v:1003301,b:'ava'},
+  'd38RWgRSfUY': {t:'AvaFutures - 100 Trades 30sec',v:1662130,b:'ava'},
+  'Oay0rLSFJeQ': {t:'AvaFutures - 100 Trades Vertical',v:589899,b:'ava'},
+  'xcCqHLWEo6I': {t:'TradingView + AvaFutures',v:112896,b:'ava'},
+  'jMmAdRUsTS4': {t:'TradingView + AvaFutures Horizontal',v:310424,b:'ava'},
+  'f2_QgFZAblk': {t:'Capital.com - Microsoft Stock',v:23,b:'capital'},
+  'jsFjl1qKzpk': {t:'Capital.com - Gas Trading',v:350843,b:'capital'},
+  'syfAjeOXa9Y': {t:'Capital.com - Tesla Stock',v:3599426,b:'capital'},
+  '355erHvwQgQ': {t:'Capital.com - Amazon Stock',v:163,b:'capital'},
+  'uThTVjsCDBo': {t:'Capital.com - Gold 24 Karat Medal',v:175399,b:'capital'},
+  'fGT-Axax2c4': {t:'Capital.com - Google Stock',v:704023,b:'capital'},
+  'xmsblph-dpc': {t:'Capital.com - Oil Trading',v:1753319,b:'capital'},
+  '0XZC2tRb0WY': {t:'eToro - Not what the market says, what it does (Italian)',v:2709920,b:'etoro'},
+  'IGe7hlnEt30': {t:'eToro - Invest on the go (Italian)',v:40219948,b:'etoro'},
+  'fER3eCblrO0': {t:'eToro - UAE Company Earnings (Arabic)',v:29395,b:'etoro'},
+  '_QjmS0VD-8Y': {t:'eToro - Be the investor you want to be',v:1500422,b:'etoro'},
+  'iRijH6Mig8U': {t:'eToro - Follow the signals, Know better (French)',v:13404487,b:'etoro'},
+  'bNMdp_4NwLY': {t:'eToro - Follow the signals, Know better (French) V2',v:6158605,b:'etoro'},
+  'IdyJdF2iLTg': {t:'eToro - One app. Every market that moves',v:639037,b:'etoro'},
+  'JVKIR7F_uvU': {t:'eToro - Follow the signals, Know better (French V3)',v:10720,b:'etoro'},
+  'ZuhOgnblp60': {t:'eToro - Follow the Signals, Know better',v:14022480,b:'etoro'},
+  'jAiz5Xm1Xjw': {t:'FXTM App Install 6sec',v:40135,b:'exinity'},
+  'XiJ33SXKQAw': {t:'FXTM Product Vertical',v:462664,b:'exinity'},
+  'Jz8euKPg6JE': {t:'FXTM Gold Volatility',v:50530,b:'exinity'},
+  'z3jxWfPYi84': {t:'FXTM Gold Volatility V1',v:19684886,b:'exinity'},
+  '9NscKz3B2n8': {t:'Nemo Money - Best time to invest in Nvidia?',v:477,b:'capital'},
+  'ZvzeIRnwzww': {t:'Nemo Money - Best time to invest in Gold?',v:3604084,b:'capital'},
+  'TLbTp1KYHoI': {t:'FXTM Programmatic 6sec',v:285798,b:'exinity'},
+  '-ihWxW2ZpaQ': {t:'FXTM Welcome Bonus Video',v:62609,b:'exinity'},
+  'OAA2W-Tl8fk': {t:'FXTM Gold Volatility (portrait)',v:3492549,b:'exinity'},
+  'huHY8qzwa5Q': {t:'Nemo - Earn 4% AER on uninvested cash',v:0,b:'capital'},
+  'jbh8uUtBQbw': {t:'Alpari App - Simple & Professional Trading (Farsi)',v:127875,b:'exinity'},
+  'dcriL1F0Jag': {t:'Nemo Money - Invest in Top Stocks from $10',v:3088481,b:'capital'},
+  'TcZG9wj187k': {t:'AR Stop out Protection V2 16x9',v:7397834,b:'exness'},
+  'egKJnKIivrE': {t:'AR_15s_1x1_Tight Spreads',v:199598,b:'exness'},
+  '5dQthpCTKWA': {t:'ES_15s_16x9_Tight Spreads',v:10120425,b:'exness'},
+  'fAVJPR2R-b4': {t:'Tight Spreads Performance',v:133,b:'exness'},
+  'BD9UlqteqyM': {t:'Financial Security Performance',v:24868180,b:'exness'},
+  'AFWnwOuLEZs': {t:'Execution Performance',v:2959597,b:'exness'},
+  '1-QbFhOAe78': {t:'Instant Withdrawals Performance',v:23925548,b:'exness'},
+  'F4cqm68ro20': {t:'Financial Security (Argentina)',v:7413589,b:'exness'},
+  '5YPhqexF1YA': {t:'Execution (Argentina)',v:4770200,b:'exness'},
+  'F4vKbAhkKCY': {t:'Execution (Nigeria)',v:291,b:'exness'},
+  'F36S70stGVo': {t:'Financial Security (Nigeria)',v:33457,b:'exness'},
+  'wyuwxWVoOyY': {t:'Instant Withdrawals (Nigeria)',v:31564,b:'exness'},
+  'myLzZRPzSoI': {t:'Tight Spreads (Nigeria)',v:3472488,b:'exness'},
+  '0yaqEMHmjGM': {t:'Instant Withdrawals - Not the Same',v:6752900,b:'exness'},
+  'Ez88B7OMbCU': {t:'Negative Balance Protection - Don\'t Lose',v:4847559,b:'exness'},
+  'qPR1Nb9YE6c': {t:'Zero Stop-Outs - Fewer Stop-Outs',v:2466968,b:'exness'},
+  'YP7ItvoHnWA': {t:'Instant Withdrawals (MENA Arabic)',v:37564069,b:'exness'},
+  'T1g_sh3jEKg': {t:'Negative Balance Protection (MENA Arabic)',v:33595466,b:'exness'},
+  '2UeLGzq6WI0': {t:'Zero Stop-Outs (MENA Arabic)',v:25870384,b:'exness'},
+  'TXmMHOmoH4M': {t:'Don\'t Lose - NBP (Argentina)',v:1396371,b:'exness'},
+  'mghFm4ff2RY': {t:'Zero Stop-Outs (Argentina)',v:456,b:'exness'},
+  'At0JZfz5alU': {t:'FXTM product 2',v:236196,b:'exinity'},
+  'hXLrJNJqOOA': {t:'FXTM Generic Gold 1x1 15sec',v:10932276,b:'exinity'},
+  'Ymw36sIADGI': {t:'FXTM Generic Oil 1x1 15sec',v:12558501,b:'exinity'},
+  'y2bMWZn87dI': {t:'Fernando V2 Generic Risk',v:187423,b:'exinity'},
+  'QuT3E9k3wWo': {t:'Gold Volatility Large Chevron',v:33088,b:'exinity'},
+  'UBPrPd_vJkA': {t:'FXTM Brand 6sec',v:10341,b:'exinity'},
+  '3JVm9mlt5n8': {t:'FXTM Brand 15sec',v:640070,b:'exinity'},
+  '9Qek6biuwqE': {t:'FXTM Brand 15sec with Voice-Over',v:3563244,b:'exinity'},
+  'Te3FzBv3Afc': {t:'Exinity July 2025 EN - Hassan O',v:253391,b:'exinity'},
+  'ECmm8QhFjy4': {t:'FXTM EN McKenzie V1',v:319311,b:'exinity'},
+  '2vCgc9yVtnI': {t:'FXTM EN Hassan V2',v:185322,b:'exinity'},
+  'Y6kvL27RhaE': {t:'Trader Evolution 9-16 10sec',v:5044,b:'exinity'},
+  'f78YsAHfc1Q': {t:'Low-Cost Trading for Everyone, Everywhere',v:11351911,b:'fusion_markets'},
+  'HpaD_kl0eoE': {t:'Fusion Markets Brand Jun 2026 16:9',v:5835998,b:'fusion_markets'},
+  'IVuV1ucDjF0': {t:'Fusion Markets Brand Jun 2026 9:16',v:2956988,b:'fusion_markets'},
+  'gRTTkZRc-R4': {t:'Fusion Markets Brand Jun 2026 1:1',v:1613209,b:'fusion_markets'},
+  'FhYmJjoLbiQ': {t:'Trade with the trusted #1 broker',v:573472,b:'fxpro'},
+  'VAz4WLfYksM': {t:'Exclusive benefits with a VIP account',v:28593,b:'fxpro'},
+  '8HtoBda6A98': {t:'Exclusive Benefits with a VIP Account',v:536316,b:'fxpro'},
+  'wKnggcoYVC4': {t:'Exclusive Benefits with a VIP Account',v:61913,b:'fxpro'},
+  'abikR_nedYs': {t:'Exclusive Benefits with a VIP Account',v:33606,b:'fxpro'},
+  'u_jWmRIdgQc': {t:'How will inflation affect the market?',v:8013198,b:'fxpro'},
+  'F1JTZa1RF-M': {t:'HFM - Enhance your trading knowledge',v:0,b:'hf_market'},
+};
+
+// Messaging angle keywords to detect from video titles
+const ANGLE_KEYWORDS = [
+  {angle: 'Tight Spreads', keywords: ['tight spread','spread']},
+  {angle: 'Instant Withdrawals', keywords: ['instant withdr','withdrawal']},
+  {angle: 'Financial Security', keywords: ['financial security','security']},
+  {angle: 'Stop-Out Protection', keywords: ['stop out','stop-out','stopout','zero stop']},
+  {angle: 'Negative Balance Protection', keywords: ['negative balance','nbp','don\'t lose','dont lose','dontloose']},
+  {angle: 'Low Cost / No Commission', keywords: ['low cost','low-cost','no commission','zero commission']},
+  {angle: 'Trust / #1 Broker', keywords: ['trusted','#1 broker','award']},
+  {angle: 'VIP / Premium Benefits', keywords: ['vip','exclusive benefit','premium']},
+  {angle: 'Trading Education', keywords: ['education','learn','knowledge','trading for beginners']},
+  {angle: 'App Install / Platform', keywords: ['install','app','platform','download']},
+  {angle: 'Execution Speed', keywords: ['execution']},
+  {angle: 'Market Commentary', keywords: ['inflation','market','gold','oil','volatility']},
+  {angle: 'Copy Trading / Social', keywords: ['copy trad','social']},
+  {angle: 'Stock Investing', keywords: ['stock','invest in','shares']},
+];
+
+function detectAngles(title) {
+  const t = (title||'').toLowerCase();
+  const found = [];
+  for (const {angle, keywords} of ANGLE_KEYWORDS) {
+    if (keywords.some(k => t.includes(k))) found.push(angle);
+  }
+  return found;
+}
 
 const BROKER_NAMES = {
   AxiCorp:'Axi', activtrades:'ActivTrades', admiral:'Admiral Markets', ava:'AvaTrade',
@@ -478,12 +609,18 @@ function renderStrategy() {
       const isVid = (ad.format_name||'').toLowerCase() === 'video';
       const cta = (ad.call_to_action||'').trim();
       const url = ad.transparency_url || '';
+      let vidTitle = '';
+      if (isVid && ad.video_link) {
+        const m = (ad.video_link||'').match(/\/embed\/([a-zA-Z0-9_-]+)/);
+        if (m && VIDEO_TITLES[m[1]]) vidTitle = VIDEO_TITLES[m[1]].t;
+      }
       html += `<div class="gallery-item" onclick="${url ? "window.open('"+escA(url)+"','_blank')" : (img ? "openLightbox('"+escA(img)+"','"+escA(bn(SELECTED_BROKER)+' \u00b7 '+days+'d')+"')" : '')}">
         ${img ? `<img src="${esc(img)}" loading="lazy" onerror="this.outerHTML='<div class=\\'gi-no-img\\'>No preview</div>'">` : '<div class="gi-no-img">Text ad</div>'}
         ${isVid ? '<div class="gi-badge">\u25B6 Video</div>' : ''}
         <div class="gi-info">
           <div class="gi-days proven">${days}d running</div>
           <div class="gi-format">${esc(ad.format_name||'Text')}${cta ? ' \u00b7 '+esc(cta) : ''}</div>
+          ${vidTitle ? `<div class="gi-format" style="margin-top:2px;font-style:italic;color:var(--ink-secondary)">"${esc(vidTitle)}"</div>` : ''}
         </div>
       </div>`;
     });
@@ -491,6 +628,11 @@ function renderStrategy() {
     if (proven.length > 24) html += `<div style="margin-top:8px;font-size:11px;color:var(--ink-muted)">Showing 24 of ${proven.length}. Top performers shown first.</div>`;
   } else {
     html += '<div style="color:var(--ink-muted);font-size:12px;padding:12px 0">No proven ads (90d+) in this country for this broker.</div>';
+  }
+
+  // Intelligence box: What's Working analysis
+  if (proven.length) {
+    html += buildWorkingIntelBox(proven, ads, SELECTED_BROKER);
   }
   html += '</div>';
 
@@ -507,12 +649,18 @@ function renderStrategy() {
       const isVid = (ad.format_name||'').toLowerCase() === 'video';
       const cta = (ad.call_to_action||'').trim();
       const url = ad.transparency_url || '';
+      let vidTitle = '';
+      if (isVid && ad.video_link) {
+        const m = (ad.video_link||'').match(/\/embed\/([a-zA-Z0-9_-]+)/);
+        if (m && VIDEO_TITLES[m[1]]) vidTitle = VIDEO_TITLES[m[1]].t;
+      }
       html += `<div class="gallery-item" onclick="${url ? "window.open('"+escA(url)+"','_blank')" : (img ? "openLightbox('"+escA(img)+"','"+escA(bn(SELECTED_BROKER)+' \u00b7 '+days+'d')+"')" : '')}">
         ${img ? `<img src="${esc(img)}" loading="lazy" onerror="this.outerHTML='<div class=\\'gi-no-img\\'>No preview</div>'">` : '<div class="gi-no-img">Text ad</div>'}
         ${isVid ? '<div class="gi-badge">\u25B6 Video</div>' : ''}
         <div class="gi-info">
           <div class="gi-days experiment">${days}d \u00b7 started ${esc(ad.first_shown_date||'?')}</div>
           <div class="gi-format">${esc(ad.format_name||'Text')}${cta ? ' \u00b7 '+esc(cta) : ''}</div>
+          ${vidTitle ? `<div class="gi-format" style="margin-top:2px;font-style:italic;color:var(--ink-secondary)">"${esc(vidTitle)}"</div>` : ''}
         </div>
       </div>`;
     });
@@ -533,6 +681,11 @@ function renderStrategy() {
     }
   } else {
     html += '<div style="color:var(--ink-muted);font-size:12px;padding:12px 0">No active experiments (&lt;30d) found.</div>';
+  }
+
+  // Intelligence box: Testing Signals
+  if (experiments.length || proven.length) {
+    html += buildTestingIntelBox(experiments, proven, ads, SELECTED_BROKER);
   }
   html += '</div>';
 
@@ -582,6 +735,154 @@ function renderStrategy() {
 
   panel.innerHTML = html;
   panel.scrollTop = 0;
+}
+
+// ── Intelligence Boxes ──
+function buildWorkingIntelBox(proven, allAds, broker) {
+  const insights = [];
+
+  // Format dominance among winners
+  const fmts = {Text:0, Image:0, Video:0};
+  proven.forEach(a => { const f=a.format_name||'Text'; if(fmts[f]!==undefined) fmts[f]++; });
+  const topFmt = Object.entries(fmts).sort((a,b)=>b[1]-a[1])[0];
+  const topFmtPct = Math.round(topFmt[1]/proven.length*100);
+  insights.push(`<span class="intel-highlight">${topFmtPct}% of proven winners are ${topFmt[0]}</span> format (${topFmt[1]} of ${proven.length}). This is their highest-confidence creative type.`);
+
+  // Longevity signal
+  const provenDays = proven.map(a=>parseInt(a.days_running)||0).sort((a,b)=>b-a);
+  const longest = provenDays[0];
+  const median = provenDays[Math.floor(provenDays.length/2)];
+  insights.push(`Longest-running ad: <span class="intel-highlight">${longest} days</span>. Median winner lifespan: <span class="intel-highlight">${median} days</span>. They don't kill what works.`);
+
+  // Multi-country confidence
+  const multiCountry = proven.filter(a => parseInt(a.country_count||'1') > 1);
+  if (multiCountry.length > 0) {
+    const pct = Math.round(multiCountry.length/proven.length*100);
+    insights.push(`<span class="intel-highlight">${pct}%</span> of proven ads run in multiple countries (${multiCountry.length} creatives). Multi-market winners = high confidence plays.`);
+  }
+
+  // Rotation strategy
+  const uniqueImages = new Set(proven.filter(a=>a.image_url).map(a=>a.image_url));
+  if (proven.length > 5) {
+    const ratio = (uniqueImages.size / Math.max(1, proven.filter(a=>a.image_url).length) * 100).toFixed(0);
+    if (ratio > 80) insights.push(`High creative diversity: <span class="intel-highlight">${uniqueImages.size} unique creatives</span> among winners. They test many variants and keep survivors.`);
+    else if (ratio < 50) insights.push(`Low creative diversity: only <span class="intel-highlight">${uniqueImages.size} unique creatives</span> reused across ${proven.length} placements. They found what works and scale it.`);
+  }
+
+  // Video messaging angles
+  const videoAngles = getVideoAnglesForAds(proven, broker);
+  let videoHtml = '';
+  if (videoAngles.angles.length || videoAngles.titles.length) {
+    videoHtml = '<div class="video-insight"><h5>Video Ad Messaging Angles (from YouTube)</h5>';
+    if (videoAngles.angles.length) {
+      videoHtml += '<div style="margin-bottom:4px">' + videoAngles.angles.map(a => `<span class="angle-pill">${esc(a)}</span>`).join(' ') + '</div>';
+    }
+    if (videoAngles.titles.length) {
+      videoHtml += videoAngles.titles.slice(0,5).map(t => `<div class="vid-title">"${esc(t.title)}" <span class="vid-views">${t.views > 0 ? formatViews(t.views)+' views' : ''}</span></div>`).join('');
+    }
+    videoHtml += '</div>';
+  }
+
+  // CTAs
+  const ctas = {};
+  proven.forEach(a => { const c=(a.call_to_action||'').trim(); if(c) ctas[c]=(ctas[c]||0)+1; });
+  if (Object.keys(ctas).length) {
+    insights.push(`CTAs used on winners: ${Object.entries(ctas).sort((a,b)=>b[1]-a[1]).map(([c,n])=>`<span class="intel-highlight">"${esc(c)}"</span> (${n})`).join(', ')}`);
+  }
+
+  return `<div class="intel-box">
+    <h4>Intelligence: Why These Ads Survive</h4>
+    <ul>${insights.map(i=>`<li>${i}</li>`).join('')}</ul>
+    ${videoHtml}
+  </div>`;
+}
+
+function buildTestingIntelBox(experiments, proven, allAds, broker) {
+  const insights = [];
+
+  if (experiments.length) {
+    // Launch velocity
+    const last14 = experiments.filter(a => {
+      const d = new Date(a.first_shown_date);
+      return !isNaN(d) && Math.round((TODAY-d)/86400000) <= 14;
+    });
+    if (last14.length) insights.push(`<span class="intel-highlight">${last14.length} new ads</span> launched in the last 14 days. ${last14.length > 5 ? 'Aggressive testing pace.' : 'Moderate testing pace.'}`);
+
+    // Format of experiments vs proven
+    const expFmts = {Text:0, Image:0, Video:0};
+    experiments.forEach(a => { const f=a.format_name||'Text'; if(expFmts[f]!==undefined) expFmts[f]++; });
+    const expTop = Object.entries(expFmts).sort((a,b)=>b[1]-a[1])[0];
+
+    if (proven.length) {
+      const provenFmts = {Text:0, Image:0, Video:0};
+      proven.forEach(a => { const f=a.format_name||'Text'; if(provenFmts[f]!==undefined) provenFmts[f]++; });
+      const provenTop = Object.entries(provenFmts).sort((a,b)=>b[1]-a[1])[0];
+
+      if (expTop[0] !== provenTop[0]) {
+        insights.push(`<span class="intel-highlight">Format shift:</span> Proven winners are ${provenTop[0]} (${Math.round(provenTop[1]/proven.length*100)}%), but experiments favor ${expTop[0]} (${Math.round(expTop[1]/experiments.length*100)}%). They may be pivoting.`);
+      } else {
+        insights.push(`Doubling down on <span class="intel-highlight">${expTop[0]}</span> format in experiments (same as proven winners). Strategy is consistent.`);
+      }
+    }
+
+    // Geographic expansion
+    const provenCountries = new Set();
+    proven.forEach(a => (a.countries_found_in||'').split('|').filter(Boolean).forEach(c => provenCountries.add(c)));
+    const expCountries = new Set();
+    experiments.forEach(a => (a.countries_found_in||'').split('|').filter(Boolean).forEach(c => expCountries.add(c)));
+    const newCountries = [...expCountries].filter(c => !provenCountries.has(c));
+    if (newCountries.length) {
+      insights.push(`Testing in <span class="intel-highlight">${newCountries.length} new countries</span> without proven track record: ${newCountries.slice(0,5).join(', ')}${newCountries.length>5?' +more':''}`);
+    }
+  }
+
+  if (!experiments.length && proven.length) {
+    insights.push(`<span class="intel-highlight">No active experiments</span> in this country. Either they've found what works and stopped testing, or they're pausing investment.`);
+  }
+
+  // Video messaging angles in experiments
+  const videoAngles = getVideoAnglesForAds(experiments, broker);
+  let videoHtml = '';
+  if (videoAngles.angles.length || videoAngles.titles.length) {
+    videoHtml = '<div class="video-insight"><h5>Messaging Angles Being Tested (from YouTube)</h5>';
+    if (videoAngles.angles.length) {
+      videoHtml += '<div style="margin-bottom:4px">' + videoAngles.angles.map(a => `<span class="angle-pill testing">${esc(a)}</span>`).join(' ') + '</div>';
+    }
+    if (videoAngles.titles.length) {
+      videoHtml += videoAngles.titles.slice(0,4).map(t => `<div class="vid-title">"${esc(t.title)}" <span class="vid-views">${t.views > 0 ? formatViews(t.views)+' views' : ''}</span></div>`).join('');
+    }
+    videoHtml += '</div>';
+  }
+
+  if (!insights.length && !videoHtml) return '';
+
+  return `<div class="intel-box">
+    <h4>Intelligence: Testing Signals</h4>
+    ${insights.length ? '<ul>'+insights.map(i=>`<li>${i}</li>`).join('')+'</ul>' : ''}
+    ${videoHtml}
+  </div>`;
+}
+
+function getVideoAnglesForAds(ads, broker) {
+  const titles = [];
+  const angleSet = new Set();
+  for (const ad of ads) {
+    const vl = (ad.video_link||'').trim();
+    if (!vl) continue;
+    const m = vl.match(/\/embed\/([a-zA-Z0-9_-]+)/);
+    if (!m) continue;
+    const vid = VIDEO_TITLES[m[1]];
+    if (!vid) continue;
+    titles.push({title: vid.t, views: vid.v});
+    detectAngles(vid.t).forEach(a => angleSet.add(a));
+  }
+  return { angles: [...angleSet], titles };
+}
+
+function formatViews(n) {
+  if (n >= 1000000) return (n/1000000).toFixed(1)+'M';
+  if (n >= 1000) return (n/1000).toFixed(0)+'K';
+  return String(n);
 }
 
 // ── Lightbox ──
